@@ -3,6 +3,8 @@
 ``GET  /api/sfx/status``    installed? usable on this host? why not?
 ``POST /api/sfx/generate``  prompt + duration (+ seed, negative_prompt, num_steps) -> a WAV in OUTPUTS_DIR
 
+``POST /api/sfx/render``    same inputs -> marked WAV bytes without a history entry
+
 Backed by the opt-in MOSS-SoundEffect v2.0 sidecar (``engines.moss_sfx``). It
 is not a speech engine and is not in the TTS registry, so no voice or engine
 picker lists it. Nothing downloads until the user clicks Install, which goes
@@ -11,7 +13,7 @@ through the shared ``/engines/sidecar/moss-soundeffect/install`` job routes.
 Not part of the mobile contract: phones do not generate sound effects, and the
 mobile apps ignore these routes.
 
-Conventions shared with /generate and /convert: the take is watermark-marked
+In /api/sfx/generate, the take is watermark-marked
 (``services.watermark``), saved to OUTPUTS_DIR, recorded in history and served
 from ``/audio``; synthesis runs on the guarded GPU pool (busy/timeout -> a
 retryable 503); a client that disconnects cancels the request.
@@ -20,11 +22,12 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import io
 import logging
 import random
 import time
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
@@ -208,6 +211,19 @@ async def render_sfx(req: SfxRequest):
     sample_rate = backend.sample_rate
     audio_tensor = await mark_synthetic_async(audio_tensor, sample_rate, context="sfx.finalize")
     return audio_tensor, sample_rate, prompt, seed, start_time
+
+
+@router.post("/api/sfx/render", response_class=Response, responses={200: {"content": {"audio/wav": {}}}})
+@consumer_generation
+async def sfx_render(req: SfxRequest):
+    """Return a marked WAV directly so batch requests cannot evict saved recordings."""
+    from services.generation_audio import save_generation_wav
+
+    audio, rate, _, seed, _ = await render_sfx(req)
+    buffer = io.BytesIO()
+    await asyncio.to_thread(save_generation_wav, buffer, audio, rate)
+    return Response(buffer.getvalue(), media_type="audio/wav",
+                    headers={"Cache-Control": "no-store", "X-Sound-Seed": str(seed)})
 
 
 @router.post("/api/sfx/generate")

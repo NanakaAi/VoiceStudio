@@ -431,3 +431,36 @@ def test_sfx_exclusions_apply_to_one_generation_only(monkeypatch):
     sidecar._handle_synthesize({"text": "rain"}, out)
     assert calls[0]["negative_prompt"] == "music" and calls[0]["num_inference_steps"] == 32
     assert not calls[1].get("negative_prompt")
+
+
+def test_render_returns_marked_wav_without_saving_or_pruning(client, monkeypatch, _init_db):
+    import wave
+
+    from core.db import db_conn
+    from services import watermark
+
+    def history():
+        with db_conn() as conn:
+            return list(conn.execute("SELECT id FROM generation_history ORDER BY id"))
+
+    async def mark(audio, rate, **kwargs):
+        return audio + 0.125
+
+    fake = _FakeSfx()
+    _ready(monkeypatch, fake)
+    monkeypatch.setattr(watermark, "mark_synthetic_async", mark)
+    before = history()
+    result = client.post("/api/sfx/render", json={
+        "prompt": "Rain", "negative_prompt": "speech", "duration": 1, "num_steps": 32, "seed": 418,
+    })
+    assert result.status_code == 200
+    assert result.headers["content-type"] == "audio/wav"
+    assert result.headers["cache-control"] == "no-store"
+    assert result.headers["x-sound-seed"] == "418"
+    with wave.open(io.BytesIO(result.content)) as wav:
+        assert (wav.getnchannels(), wav.getframerate(), wav.getnframes()) == (1, 48000, 48000)
+        assert int.from_bytes(wav.readframes(1), "little") == 4096
+    assert fake.calls == [("Rain", {"seconds": 1, "negative_prompt": "speech", "num_steps": 32, "seed": 418})]
+    assert history() == before
+    assert client.post("/api/sfx/render", json={"prompt": "  "}).status_code == 422
+    assert len(fake.calls) == 1

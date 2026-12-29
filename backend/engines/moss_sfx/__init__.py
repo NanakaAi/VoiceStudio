@@ -3,8 +3,8 @@
 OpenMOSS's 1.3B flow-matching DiT (Apache-2.0 code and weights, bilingual
 English/Chinese prompts, mono 48 kHz, up to 30 s per clip). It is NOT a speech
 engine: it is deliberately absent from the TTS engine registry
-(``tts_backend._BACKEND_REGISTRY``), so no voice or engine picker lists it. Only
-``POST /api/sfx/generate`` drives it.
+(``tts_backend._BACKEND_REGISTRY``), so no voice or engine picker lists it. Both
+``POST /api/sfx/generate`` and ``POST /api/sfx/render`` use the same engine.
 
 A separate process isolates model loading. Standard installs use a private
 environment. The optional Radeon image reuses its own PyTorch installation
