@@ -4859,6 +4859,8 @@
     "score": "Planifică muzica folosind o partitură"
   },
   "sfx": {
+    "exclude": "Sunete de exclus (opțional)",
+    "fast_preview": "Previzualizare rapidă ({{steps}} pași)",
     "title": "Efecte de sunet",
     "prompt_label": "Descrie sunetul",
     "prompt_placeholder": "Ploaie pe un acoperis de tablă, tunet îndepărtat",

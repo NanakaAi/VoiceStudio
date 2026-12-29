@@ -4833,6 +4833,8 @@
     "score": "Planlegg musikken med et partitur"
   },
   "sfx": {
+    "exclude": "Lyder som skal utelates (valgfritt)",
+    "fast_preview": "Rask forhåndslytting ({{steps}} trinn)",
     "title": "Lydeffekter",
     "prompt_label": "Beskriv lyden",
     "prompt_placeholder": "Regn på et tinntak, fjernt tordenvær",

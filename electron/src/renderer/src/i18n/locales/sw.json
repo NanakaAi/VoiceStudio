@@ -4833,6 +4833,8 @@
     "score": "Panga muziki kwa kutumia noti"
   },
   "sfx": {
+    "exclude": "Sauti za kuondoa (hiari)",
+    "fast_preview": "Onyesho la haraka (hatua {{steps}})",
     "title": "Matokeo ya sauti",
     "prompt_label": "Kuelezea sauti",
     "prompt_placeholder": "Mvua juu ya paa la bati na radi kwa mbali",

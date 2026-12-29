@@ -1,12 +1,14 @@
 """MOSS-SoundEffect v2.0 install probe (issue #3577).
 
-The one-click installer (``services.sidecar_install``, engine id
+For standard installs, the one-click installer (``services.sidecar_install``, engine id
 ``moss-soundeffect``) owns the venv and the weights; this module only answers
 "where are they" without importing torch or spawning anything, so a status
 poll stays cheap.
 """
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -20,8 +22,23 @@ SFX_ENV_VAR = "OMNIVOICE_MOSS_SFX_DIR"
 SFX_WEIGHTS_SUBDIR = "checkpoints"
 
 
+def uses_rocm_bundle() -> bool:
+    return os.environ.get(SFX_ENV_VAR) == "/opt/moss"
+
+
+def rocm_ready() -> bool:
+    try:
+        from .rocm import ready
+
+        return ready()
+    except (OSError, ValueError):
+        return False
+
+
 def venv_python() -> Optional[Path]:
-    """The interpreter of the installer-made venv, or None when not installed."""
+    """The interpreter for the model process, or None when not installed."""
+    if uses_rocm_bundle():
+        return Path(sys.executable)
     from services.sidecar_install import engine_venv_python
 
     return engine_venv_python(SFX_ENV_VAR)
@@ -29,6 +46,8 @@ def venv_python() -> Optional[Path]:
 
 def sfx_weights_present() -> bool:
     """The pinned checkpoints are complete on disk (local check, no network)."""
+    if uses_rocm_bundle():
+        return rocm_ready()
     from services.sidecar_install import SPECS, _weights_present
 
     return _weights_present(SPECS["moss-soundeffect"])

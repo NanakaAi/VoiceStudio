@@ -4833,6 +4833,8 @@
     "score": "Müziği notalarla planla"
   },
   "sfx": {
+    "exclude": "Hariç tutulacak sesler (isteğe bağlı)",
+    "fast_preview": "Hızlı önizleme ({{steps}} adım)",
     "title": "Ses efektleri",
     "prompt_label": "Sesi tarif edin",
     "prompt_placeholder": "Teneke çatıya yağan yağmur, uzaktan gök gürültüsü",

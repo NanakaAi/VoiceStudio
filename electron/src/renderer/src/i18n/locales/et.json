@@ -4833,6 +4833,8 @@
     "score": "Kavanda muusika partituuri abil"
   },
   "sfx": {
+    "exclude": "Välistatud helid (valikuline)",
+    "fast_preview": "Kiire eelvaade ({{steps}} sammu)",
     "title": "Heliefektid",
     "prompt_label": "Kirjelda heli",
     "prompt_placeholder": "Vihm plekkkatus, kauge äike",

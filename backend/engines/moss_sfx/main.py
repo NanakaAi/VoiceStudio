@@ -1,9 +1,8 @@
 """MOSS-SoundEffect v2.0 sidecar entry point (issue #3577).
 
-Runs inside the installer-made venv, isolated from the VoiceStudio parent:
-upstream's PyTorch pipeline on NVIDIA, the MLX port on Apple Silicon.
-Stdlib-only at import time; the runtime loads lazily on the first synthesize so
-the ``ready`` frame fits the parent's spawn handshake.
+The installer uses an isolated environment. The Radeon image uses the
+container's Python installation in a separate offline process.
+Only standard library modules load before the ready frame.
 
 Wire protocol: length-prefixed JSON over stdin/stdout, identical to
 ``backend/services/subprocess_backend.py``::
@@ -13,7 +12,7 @@ Wire protocol: length-prefixed JSON over stdin/stdout, identical to
     sidecar -> parent  {"op": "ready", "engine": "moss-soundeffect", "sample_rate": 48000}
     parent  -> sidecar {"op": "ping"}                    -> {"op": "pong", "vram_mb": N}
     parent  -> sidecar {"op": "synthesize", "text": "<prompt>", "seconds": 10.0,
-                        "seed": 0, "num_steps": 100, "cfg_scale": 4.0}
+                        "seed": 0, "negative_prompt": "", "num_steps": 100, "cfg_scale": 4.0}
                        -> {"op": "progress", ...} (cold load) then
                        -> {"op": "audio", "audio_pcm_b64": "...", "sample_rate": 48000,
                            "n_samples": N}
@@ -188,17 +187,29 @@ def _load_pipeline(stdout):
     if os.environ.get("OMNIVOICE_SFX_COMPILE", "0") != "1":
         os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
 
+    radeon = os.environ.get(_INSTALL_ENV) == "/opt/moss"
+    if radeon:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        if "/opt/moss" not in sys.path:
+            sys.path.insert(0, "/opt/moss")
     import torch
     from moss_soundeffect_v2 import MossSoundEffectPipeline  # type: ignore[import-not-found]
 
     if not torch.cuda.is_available():
         raise RuntimeError("No CUDA GPU is available to this sidecar; sound effects need one.")
 
+    if radeon and (not torch.version.hip or "7900 XTX" not in torch.cuda.get_device_name(0)):
+        raise RuntimeError("The Radeon sound effects image requires an RX 7900 XTX.")
     path = _weights_dir()
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 50})
-    _pipeline = MossSoundEffectPipeline.from_pretrained(
+    pipeline = MossSoundEffectPipeline.from_pretrained(
         path, torch_dtype=torch.bfloat16, device="cuda",
     )
+    if radeon:
+        from rocm_inference import Renderer
+
+        pipeline = Renderer(pipeline)
+    _pipeline = pipeline
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 100})
     return _pipeline
 
@@ -245,6 +256,7 @@ def _handle_synthesize(msg: dict, stdout) -> None:
         num_inference_steps=steps,
         cfg_scale=float(msg.get("cfg_scale", _DEFAULT_CFG)),
         seed=int(msg.get("seed", 0)),
+        **({"negative_prompt": msg["negative_prompt"]} if msg.get("negative_prompt") else {}),
     )
     pcm_b64, sr, n_samples = _to_pcm_b64(audio, getattr(pipe, "sample_rate", SFX_SAMPLE_RATE))
     _send(stdout, {

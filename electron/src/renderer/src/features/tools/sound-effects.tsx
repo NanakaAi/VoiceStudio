@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { SynthesisDock } from '@/components/synthesis-dock';
 import { createGenerationSession } from './generation-session';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +26,8 @@ const SFX_STATUS_KEY = ['sfx-status'] as const;
 
 export const effectsSession = createGenerationSession({
   prompt: '',
+  exclude: '',
+  fastPreview: false,
   resultPrompt: '',
   seconds: null as number | null,
   result: null as SfxResult | null,
@@ -32,6 +36,8 @@ export const effectsSession = createGenerationSession({
 export function SoundEffects() {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const excludeId = useId();
+  const previewId = useId();
   const status = useQuery<SfxStatus>({
     queryKey: SFX_STATUS_KEY,
     queryFn: ({ signal }) => fetchSfxStatus(signal),
@@ -40,7 +46,8 @@ export function SoundEffects() {
       query.state.data && !query.state.data.available && query.state.data.supported ? 5000 : false,
   });
   const info = status.data;
-  const { prompt, seconds, result, resultPrompt, error, request } = effectsSession.useSession();
+  const { prompt, exclude, fastPreview, seconds, result, resultPrompt, error, request } =
+    effectsSession.useSession();
   const busy = !!request;
   const patch = effectsSession.patch;
   const duration = seconds ?? info?.default_seconds ?? 10;
@@ -59,7 +66,12 @@ export function SoundEffects() {
     effectsSession.start(controller);
     patch({ result: null });
     try {
-      const made = await generateSfx(prompt.trim(), duration, controller.signal);
+      const made = await generateSfx(prompt.trim(), duration, controller.signal, {
+        ...(info.max_negative_prompt_chars && exclude.trim()
+          ? { negative_prompt: exclude.trim() }
+          : {}),
+        ...(info.preview_steps && fastPreview ? { num_steps: info.preview_steps } : {}),
+      });
       if (!controller.signal.aborted) {
         patch({ result: made, resultPrompt: prompt.trim() });
         void client.invalidateQueries({ queryKey: queryKeys.history });
@@ -71,114 +83,161 @@ export function SoundEffects() {
     }
   };
   return (
-    <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{t('tools.effects_desc')}</p>
-        {/* Installed: Repair when needed, and Delete to free its ~19 GB (#4490). */}
-        {info?.installed && (
-          <EngineInstall
-            id={SFX_ENGINE_ID}
-            name={t('sfx.title')}
-            repairOnly
-            onRemoved={() => void status.refetch()}
-          />
-        )}
-      </div>
-      {status.isError && !info && (
-        <PipelineFailure
-          fallback={describeError(status.error)}
-          action={
-            <Button variant="outline" size="sm" onClick={() => void status.refetch()}>
-              {t('common.retry')}
-            </Button>
-          }
-        />
-      )}
-      {info && !info.supported && (
-        <div role="status" className="space-y-1 text-sm">
-          <p className="font-medium">{t('sfx.unsupported_title')}</p>
-          <p className="text-muted-foreground">{t(sfxReasonKey(info.reason_code))}</p>
-        </div>
-      )}
-      {info && info.supported && !info.installed && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <div className="space-y-1">
-            <p className="font-medium">{t('sfx.install_title')}</p>
-            <p className="text-muted-foreground">
-              {t('sfx.install_hint', {
-                size: (info.download_bytes / 1024 ** 3).toFixed(1),
-                license: info.license,
-              })}
-            </p>
+    <>
+      <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-7 lg:py-7">
+        <div className="mx-auto w-full max-w-3xl studio-panel p-4 @min-[36rem]:p-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{t('tools.effects_desc')}</p>
+            {info?.installed && info.install_allowed && (
+              <EngineInstall
+                id={SFX_ENGINE_ID}
+                name={t('sfx.title')}
+                repairOnly
+                onRemoved={() => void status.refetch()}
+              />
+            )}
           </div>
-          <EngineInstall id={SFX_ENGINE_ID} />
-        </div>
-      )}
-      <label className="block space-y-2 text-sm">
-        <span>{t('sfx.prompt_label')}</span>
-        <textarea
-          dir="auto"
-          className="min-h-28 w-full resize-y rounded-lg border border-input bg-transparent p-3 leading-7 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          disabled={busy}
-          maxLength={info?.max_prompt_chars}
-          placeholder={t('sfx.prompt_placeholder')}
-          value={prompt}
-          onChange={(event) => {
-            patch({ prompt: event.target.value });
-            patch({ result: null });
-          }}
-        />
-      </label>
-      <label className="block space-y-2 text-sm">
-        <span>{t('sfx.duration', { seconds: duration })}</span>
-        <input
-          type="range"
-          className="w-full accent-primary"
-          aria-label={t('sfx.duration', { seconds: duration })}
-          min={info?.min_seconds ?? 1}
-          max={info?.max_seconds ?? 30}
-          step={1}
-          value={duration}
-          disabled={busy}
-          onChange={(event) => {
-            patch({ seconds: Number(event.target.value) });
-            patch({ result: null });
-          }}
-        />
-      </label>
-      {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
-      <div className="flex items-center gap-2">
-        <DisabledReason reason={blocked}>
-          {(describedBy) => (
-            <Button
-              className="min-w-48"
-              disabled={!info || Boolean(blocked) || busy}
-              aria-describedby={describedBy}
-              onClick={() => void run()}
+          {status.isError && !info && (
+            <PipelineFailure
+              fallback={describeError(status.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => void status.refetch()}>
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          )}
+          {info && !info.supported && (
+            <div role="status" className="space-y-1 text-sm">
+              <p className="font-medium">{t('sfx.unsupported_title')}</p>
+              <p className="text-muted-foreground">{t(sfxReasonKey(info.reason_code))}</p>
+            </div>
+          )}
+          {info?.install_allowed && info.supported && !info.installed && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 text-sm"
             >
-              <AudioLinesIcon />
-              {busy ? t('sfx.generating') : t('sfx.generate')}
+              <div className="space-y-1">
+                <p className="font-medium">{t('sfx.install_title')}</p>
+                <p className="text-muted-foreground">
+                  {t('sfx.install_hint', {
+                    size: (info.download_bytes / 1024 ** 3).toFixed(1),
+                    license: info.license,
+                  })}
+                </p>
+              </div>
+              <EngineInstall id={SFX_ENGINE_ID} />
+            </div>
+          )}
+          <label className="block space-y-2 text-sm">
+            <span>{t('sfx.prompt_label')}</span>
+            <textarea
+              dir="auto"
+              className="min-h-28 w-full resize-y rounded-lg border border-input bg-transparent p-3 leading-7 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={busy}
+              maxLength={info?.max_prompt_chars}
+              placeholder={t('sfx.prompt_placeholder')}
+              value={prompt}
+              onChange={(event) => {
+                patch({ prompt: event.target.value });
+                patch({ result: null });
+              }}
+            />
+          </label>
+          {!!info?.max_negative_prompt_chars && (
+            <label className="block space-y-2 text-sm" htmlFor={excludeId}>
+              <span>{t('sfx.exclude')}</span>
+              <textarea
+                id={excludeId}
+                name="negative_prompt"
+                dir="auto"
+                rows={2}
+                className="w-full resize-y rounded-lg border border-input bg-transparent p-3 leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                disabled={busy}
+                maxLength={info.max_negative_prompt_chars}
+                value={exclude}
+                onChange={(event) => patch({ exclude: event.target.value, result: null })}
+              />
+            </label>
+          )}
+          <label className="block space-y-2 text-sm">
+            <span>{t('sfx.duration', { seconds: duration })}</span>
+            <input
+              type="range"
+              className="w-full accent-primary"
+              aria-label={t('sfx.duration', { seconds: duration })}
+              min={info?.min_seconds ?? 1}
+              max={info?.max_seconds ?? 30}
+              step={1}
+              value={duration}
+              disabled={busy}
+              onChange={(event) => {
+                patch({ seconds: Number(event.target.value) });
+                patch({ result: null });
+              }}
+            />
+          </label>
+          {!!info?.preview_steps && (
+            <label className="flex items-center gap-2 text-sm" htmlFor={previewId}>
+              <input
+                type="checkbox"
+                id={previewId}
+                name="fast_preview"
+                className="size-4 accent-primary"
+                disabled={busy}
+                checked={fastPreview}
+                onChange={(event) => patch({ fastPreview: event.target.checked, result: null })}
+              />
+              {t('sfx.fast_preview', { steps: info.preview_steps })}
+            </label>
+          )}
+          {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
+        </div>
+      </div>
+      <SynthesisDock
+        className="max-w-3xl p-3"
+        output={
+          result && (
+            <section className="mb-3 space-y-2 border-b pb-3" aria-label={t('sfx.result')}>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-medium">{t('sfx.result')}</h3>
+                <SaveAudioButton
+                  url={apiPath(result.audio_url)}
+                  suggestedName={`voicestudio-sfx-${result.id}.wav`}
+                />
+              </div>
+              <WaveformPlayer
+                src={apiPath(result.audio_url)}
+                source="sfx-result"
+                continueAs={{ title: resultPrompt, kind: 'effects' }}
+                height={40}
+              />
+            </section>
+          )
+        }
+      >
+        <div className="flex items-center gap-2">
+          <DisabledReason reason={blocked}>
+            {(describedBy) => (
+              <Button
+                className="min-w-48"
+                disabled={!info || Boolean(blocked) || busy}
+                aria-describedby={describedBy}
+                onClick={() => void run()}
+              >
+                <AudioLinesIcon />
+                {busy ? t('sfx.generating') : t('sfx.generate')}
+              </Button>
+            )}
+          </DisabledReason>
+          {busy && (
+            <Button variant="ghost" onClick={() => effectsSession.request?.abort()}>
+              {t('common.cancel')}
             </Button>
           )}
-        </DisabledReason>
-        {busy && (
-          <Button variant="ghost" onClick={() => effectsSession.request?.abort()}>
-            {t('common.cancel')}
-          </Button>
-        )}
-      </div>
-      {result && (
-        <section className="space-y-3 border-t pt-4" aria-label={t('sfx.result')}>
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-medium">{t('sfx.result')}</h3>
-            <SaveAudioButton
-              url={apiPath(result.audio_url)}
-              suggestedName={`voicestudio-sfx-${result.id}.wav`}
-            />
-          </div>
-          <WaveformPlayer src={apiPath(result.audio_url)} source="sfx-result" continueAs={{ title: resultPrompt, kind: 'effects' }} height={40} />
-        </section>
-      )}
-    </div>
+        </div>
+      </SynthesisDock>
+    </>
   );
 }

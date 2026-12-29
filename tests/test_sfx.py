@@ -355,7 +355,7 @@ def test_sidecar_pcm_conversion_keeps_time_axis():
 def test_backend_is_not_registered_and_carries_the_pinned_limits():
     from engines.moss_sfx import MAX_SECONDS, MossSfxBackend
 
-    assert MAX_SECONDS == 30.0 and MossSfxBackend.gpu_compat == ("cuda", "mps")
+    assert MAX_SECONDS == 30.0 and MossSfxBackend.gpu_compat == ("cuda", "mps", "rocm")
     assert MossSfxBackend._is_subprocess_isolated is True
 
 
@@ -479,3 +479,66 @@ def test_a_mac_uses_fewer_steps_unless_the_user_chose(monkeypatch, mlx, chosen, 
     monkeypatch.setattr(sidecar, "_run_mlx", lambda pipe, _stdout, **kwargs: pipe(**kwargs))
     sidecar._handle_synthesize({"op": "synthesize", "text": "rain", "seconds": 1}, io.BytesIO())
     assert used == [steps]
+
+
+def test_rocm_bundle_requires_matching_hardware_and_complete_files(monkeypatch, client):
+    from types import SimpleNamespace
+
+    import core.device_caps as caps
+    from engines.moss_sfx import bootstrap
+    from services import sidecar_install
+
+    _host(monkeypatch, "rocm")
+    hardware = SimpleNamespace(family="rocm", device_name="AMD Radeon RX 7900 XTX")
+    monkeypatch.setattr(caps, "detect_host_caps", lambda: hardware)
+    monkeypatch.setenv("OMNIVOICE_MOSS_SFX_DIR", "/opt/moss")
+    monkeypatch.setattr(bootstrap, "rocm_ready", lambda: False)
+    assert not client.get("/api/sfx/status").json()["available"]
+    monkeypatch.setattr(bootstrap, "rocm_ready", lambda: True)
+    status = client.get("/api/sfx/status").json()
+    assert status["available"] and status["installed"] and status["supported"]
+    assert status["preview_steps"] == 32 and status["max_negative_prompt_chars"] == 512
+    assert not status["install_allowed"]
+    assert not sidecar_install.host_support(sidecar_install.SPECS["moss-soundeffect"])[0]
+    assert sidecar_install.uninstall("moss-soundeffect")["status"] == "not_managed"
+    hardware.device_name = "AMD Radeon 780M"
+    assert not client.get("/api/sfx/status").json()["supported"]
+
+
+@pytest.mark.parametrize("options", [
+    {"negative_prompt": "a" * 513}, {"num_steps": 0}, {"num_steps": 201},
+    {"num_steps": 1.5}, {"num_steps": True},
+])
+def test_sfx_rejects_invalid_generation_options(client, options):
+    assert client.post("/api/sfx/generate", json={"prompt": "rain", **options}).status_code == 422
+
+
+def test_generate_forwards_exclusions_and_step_count(client, monkeypatch, _init_db):
+    fake = _FakeSfx()
+    _ready(monkeypatch, fake)
+    res = client.post("/api/sfx/generate", json={
+        "prompt": "rain", "duration": 1, "seed": 4, "negative_prompt": "  voices,   music ", "num_steps": 32,
+    })
+    assert res.status_code == 200, res.text
+    try:
+        assert fake.calls == [("rain", {"seconds": 1, "seed": 4, "negative_prompt": "voices, music", "num_steps": 32})]
+    finally:
+        _cleanup(res.json()["audio_url"])
+
+
+def test_sfx_exclusions_apply_to_one_generation_only(monkeypatch):
+    from engines.moss_sfx import main as sidecar
+
+    calls = []
+
+    def render(**kwargs):
+        calls.append(kwargs)
+        return torch.zeros(1, 1, 480)
+
+    monkeypatch.setattr(sidecar, "MLX", False, raising=False)
+    monkeypatch.setattr(sidecar, "_load_pipeline", lambda out: render)
+    out = io.BytesIO()
+    sidecar._handle_synthesize({"text": "rain", "negative_prompt": "music", "num_steps": 32}, out)
+    sidecar._handle_synthesize({"text": "rain"}, out)
+    assert calls[0]["negative_prompt"] == "music" and calls[0]["num_inference_steps"] == 32
+    assert not calls[1].get("negative_prompt")

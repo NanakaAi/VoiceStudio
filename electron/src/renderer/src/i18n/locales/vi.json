@@ -4833,6 +4833,8 @@
     "score": "Lên kế hoạch cho nhạc bằng bản ký âm"
   },
   "sfx": {
+    "exclude": "Âm thanh cần loại trừ (không bắt buộc)",
+    "fast_preview": "Xem trước nhanh ({{steps}} bước)",
     "title": "Hiệu ứng âm thanh",
     "prompt_label": "Mô tả âm thanh",
     "prompt_placeholder": "Mưa trên mái tôn, sấm xa",

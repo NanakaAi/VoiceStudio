@@ -4833,6 +4833,8 @@
     "score": "Beplan musiek met ’n partituur"
   },
   "sfx": {
+    "exclude": "Klanke om uit te sluit (opsioneel)",
+    "fast_preview": "Vinnige voorskou ({{steps}} stappe)",
     "title": "Klank effekte",
     "prompt_label": "Beskryf die klank",
     "prompt_placeholder": "Reën op ’n sinkdak en donderweer in die verte",

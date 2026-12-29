@@ -4833,6 +4833,8 @@
     "score": "Zene tervezése kottával"
   },
   "sfx": {
+    "exclude": "Kizárt hangok (nem kötelező)",
+    "fast_preview": "Gyors előnézet ({{steps}} lépés)",
     "title": "Hangeffektek és hangeffektek",
     "prompt_label": "Írja le a hangot",
     "prompt_placeholder": "Eső egy óntetőn, távoli mennydörgés",

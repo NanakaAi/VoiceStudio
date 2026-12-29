@@ -4859,6 +4859,8 @@
     "score": "Pianifica la musica con uno spartito"
   },
   "sfx": {
+    "exclude": "Suoni da escludere (facoltativo)",
+    "fast_preview": "Anteprima rapida ({{steps}} passaggi)",
     "title": "Effetti sonori",
     "prompt_label": "Descrivi il suono",
     "prompt_placeholder": "Pioggia su un tetto di lamiera, tuono lontano",

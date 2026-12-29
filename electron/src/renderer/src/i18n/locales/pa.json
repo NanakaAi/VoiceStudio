@@ -4833,6 +4833,8 @@
     "score": "ਸੁਰਲਿਪੀ ਨਾਲ ਸੰਗੀਤ ਦੀ ਯੋਜਨਾ ਬਣਾਓ"
   },
   "sfx": {
+    "exclude": "ਬਾਹਰ ਰੱਖਣ ਵਾਲੀਆਂ ਆਵਾਜ਼ਾਂ (ਵਿਕਲਪਿਕ)",
+    "fast_preview": "ਤੇਜ਼ ਝਲਕ ({{steps}} ਕਦਮ)",
     "title": "ਸਾਊਂਡ ਪਰਭਾਵ",
     "prompt_label": "ਧੁਨੀ ਦਾ ਵਰਣਨ ਕਰੋ",
     "prompt_placeholder": "ਟਿਨ ਛੱਤ ਉੱਤੇ ਮੀਂਹ, ਦੂਰੋਂ ਬੱਦਲweather condition",

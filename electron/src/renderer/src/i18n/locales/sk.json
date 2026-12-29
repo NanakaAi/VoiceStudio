@@ -4885,6 +4885,8 @@
     "score": "Naplánovať hudbu pomocou partitúry"
   },
   "sfx": {
+    "exclude": "Vylúčené zvuky (voliteľné)",
+    "fast_preview": "Rýchly náhľad ({{steps}} krokov)",
     "title": "Zvukové efekty",
     "prompt_label": "Popíšte zvuk",
     "prompt_placeholder": "Dážď na plechovej streche, vzdialený hrom",

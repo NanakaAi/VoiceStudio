@@ -4859,6 +4859,8 @@
     "score": "Planifica la música amb una partitura"
   },
   "sfx": {
+    "exclude": "Sons que cal excloure (opcional)",
+    "fast_preview": "Previsualització ràpida ({{steps}} passos)",
     "title": "Efectes de so",
     "prompt_label": "Descriu el so",
     "prompt_placeholder": "Pluja sobre un sostre de llautó, tro distant",

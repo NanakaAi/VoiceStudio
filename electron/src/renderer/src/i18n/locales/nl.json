@@ -4833,6 +4833,8 @@
     "score": "Muziek plannen met een partituur"
   },
   "sfx": {
+    "exclude": "Uit te sluiten geluiden (optioneel)",
+    "fast_preview": "Snel voorbeeld ({{steps}} stappen)",
     "title": "Geluidseffecten",
     "prompt_label": "Beschrijf het geluid",
     "prompt_placeholder": "Regen op een blikken dak, verre donder",

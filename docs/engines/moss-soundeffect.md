@@ -28,6 +28,9 @@ lives in **Tools → Sound effects**.
 
 ## Platform support
 
+- The optional [Radeon image](../../deploy/rocm-sfx/README.md) supports the RX 7900 XTX on Linux.
+  It uses existing model files and has no install or delete controls.
+
 - **NVIDIA GPU (CUDA)** on Windows or Linux: upstream's own pipeline, a CUDA 12.8
   build of PyTorch. Allow about 22 GB of free disk and a GPU with enough memory
   for an ~11 GB bf16 model.
@@ -37,8 +40,7 @@ lives in **Tools → Sound effects**.
   that took about 5 minutes, and a longer clip takes no longer, because the model
   always works on 30 seconds. `OMNIVOICE_SFX_STEPS=100` gives the full number of
   steps.
-- Upstream has no AMD, Intel Mac or CPU version. There the page says so and
-  **Generate** stays disabled.
+- The standard installer does not support AMD, Intel Mac or CPU.
 - The same description and seed give a different sound on a Mac than on an NVIDIA
   GPU, because the two draw their random numbers differently.
 - On NVIDIA, the upstream pipeline compiles its network with `torch.compile` and Triton on
@@ -50,12 +52,18 @@ lives in **Tools → Sound effects**.
 
 1. **Tools → Sound effects**. If the engine is missing, the page shows its size
    and licence and an **Install** button.
-2. Describe the sound, pick a duration (1 to 30 seconds), click **Generate**.
+2. Describe the sound and select a duration from 1 to 30 seconds.
+   On supported systems, enter unwanted sounds in **Excluded sounds**.
+   For example, enter `speech, singing, music` for rain without voices.
+   This guides the model and cannot guarantee silence for those sounds.
+   The Radeon image also offers **Fast preview** with 32 steps.
+   Clear the checkbox to use the normal 100 steps.
+   Select **Generate**.
 3. Play the result and **Save** it. Takes are also in History, carry the same
    AI-generated audio mark as other VoiceStudio output when the watermark
    setting is on, and use the same GPU queue as speech generation.
 
-The engine installs into its own folder and Python 3.12 environment (its
+The standard installer uses its own folder and Python 3.12 environment (its
 pinned packages cannot share an interpreter with the app). **Delete**, at the top
 of **Tools → Sound effects** once it is installed, removes that folder, including the weights.
 
@@ -64,13 +72,20 @@ of **Tools → Sound effects** once it is installed, removes that folder, includ
 - `GET /api/sfx/status` — `installed`, `available`, `supported`, `reason` (why
   Generate is disabled, else `null`), `download_bytes`, `license`, duration
   limits.
-- `POST /api/sfx/generate` — `{prompt, duration, seed?}` returns
+- `POST /api/sfx/generate` — `{prompt, duration, seed?, negative_prompt?, num_steps?}` returns
   `{id, audio_url, duration_s, gen_time_s, seed, engine}`. A duration outside
   1 to 30 seconds is refused with `422` naming the limit; a missing install or
   unsupported host returns `409`; an out-of-memory or sidecar failure returns a
   clear `500` and leaves the app and other engines running.
 - Install and uninstall use the shared
   `POST`/`DELETE /engines/sidecar/moss-soundeffect/install` routes.
+
+The status response gives the limit for exclusions in `max_negative_prompt_chars`.
+A value of zero means that the current engine cannot use exclusions.
+When supported, `negative_prompt` accepts up to 512 characters.
+Omit the field to keep the original behavior.
+The optional `num_steps` accepts an integer from 1 to 200.
+The page shows the preview option when the service returns a positive `preview_steps`.
 
 ## Environment
 

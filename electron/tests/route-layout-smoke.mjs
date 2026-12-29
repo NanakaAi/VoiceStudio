@@ -145,6 +145,32 @@ try {
     }
   }
 
+  await page.route('**/api/sfx/status', (route) =>
+    route.fulfill({
+      json: {
+        ...DEFAULT_FIXTURES['/api/sfx/status'],
+        installed: true, available: true, supported: true, reason: null, reason_code: null,
+        max_negative_prompt_chars: 512, preview_steps: 32,
+      },
+    }),
+  );
+  await page.goto(base + '/#/tools?tool=effects');
+  const excluded = page.locator('textarea[name="negative_prompt"]');
+  await excluded.waitFor();
+  const action = page.locator('[data-slot=synthesis-dock] button').first();
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    for (const height of ['auto', '1100px']) {
+      await excluded.evaluate((field, value) => {
+        field.style.height = value;
+        field.scrollIntoView({ block: 'end' });
+      }, height);
+      const bounds = await action.boundingBox();
+      assert.ok(bounds && bounds.y > viewport.height / 2 && bounds.y + bounds.height <= viewport.height,
+        `Sound effects controls must remain in view at ${viewport.width}px (${height})`);
+    }
+  }
+
   await checkNarrowWorkspaces(page, base);
   await page.setViewportSize({ width: 960, height: 720 });
   await page.evaluate(() => {

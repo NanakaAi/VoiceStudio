@@ -4833,6 +4833,8 @@
     "score": "Rancang muzik menggunakan skor"
   },
   "sfx": {
+    "exclude": "Bunyi yang dikecualikan (pilihan)",
+    "fast_preview": "Pratonton pantas ({{steps}} langkah)",
     "title": "Kesan bunyi",
     "prompt_label": "Huraikan bunyi",
     "prompt_placeholder": "Hujan di atas bumbung timah, petir jauh",

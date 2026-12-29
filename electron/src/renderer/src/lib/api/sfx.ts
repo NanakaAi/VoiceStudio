@@ -7,7 +7,7 @@ export interface SfxStatus {
   engine_id: string;
   installed: boolean;
   available: boolean;
-  /** False on a host the model cannot run on (neither an NVIDIA GPU nor a large enough Apple Silicon Mac). */
+  /** Whether the selected engine supports this machine. */
   supported: boolean;
   /** Why Generate is disabled, or null when it can run. */
   reason: string | null;
@@ -20,6 +20,8 @@ export interface SfxStatus {
   max_seconds: number;
   default_seconds: number;
   max_prompt_chars: number;
+  max_negative_prompt_chars?: number;
+  preview_steps?: number | null;
 }
 
 export interface SfxResult {
@@ -75,6 +77,7 @@ export async function generateSfx(
   prompt: string,
   duration: number,
   signal: AbortSignal,
+  options: { negative_prompt?: string; num_steps?: number } = {},
 ): Promise<SfxResult> {
   signal.throwIfAborted();
   const release = acquireSynthesis();
@@ -84,7 +87,7 @@ export async function generateSfx(
     return await apiJson<SfxResult>('/api/sfx/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, duration }),
+      body: JSON.stringify({ prompt, duration, ...options }),
       signal,
     });
   } finally {

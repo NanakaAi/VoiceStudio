@@ -4833,6 +4833,8 @@
     "score": "Planuhin ang musika gamit ang notasyon"
   },
   "sfx": {
+    "exclude": "Mga tunog na aalisin (opsyonal)",
+    "fast_preview": "Mabilis na preview ({{steps}} hakbang)",
     "title": "Mga epekto ng tunog",
     "prompt_label": "Ipaliwanag ang tunog",
     "prompt_placeholder": "Tubig sa isang lata bubong, malayo kulog",
