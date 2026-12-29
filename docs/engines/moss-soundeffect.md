@@ -72,6 +72,9 @@ of **Tools → Sound effects** once it is installed, removes that folder, includ
 - `GET /api/sfx/status` — `installed`, `available`, `supported`, `reason` (why
   Generate is disabled, else `null`), `download_bytes`, `license`, duration
   limits.
+- `POST /api/sfx/render` accepts the same fields as `generate` and returns the marked audio directly as `audio/wav`.
+  It returns the seed in `X-Sound-Seed`.
+  Use this route for batches to keep the history and saved files unchanged.
 - `POST /api/sfx/generate` — `{prompt, duration, seed?, negative_prompt?, num_steps?}` returns
   `{id, audio_url, duration_s, gen_time_s, seed, engine}`. A duration outside
   1 to 30 seconds is refused with `422` naming the limit; a missing install or
