@@ -4819,6 +4819,8 @@
     "score": "Rencanakan musik dengan partitur"
   },
   "sfx": {
+    "exclude": "Suara yang dikecualikan (opsional)",
+    "fast_preview": "Pratinjau cepat ({{steps}} langkah)",
     "title": "Efek suara",
     "prompt_label": "Deskripsikan suaranya",
     "prompt_placeholder": "Hujan di atap seng, guntur di kejauhan",

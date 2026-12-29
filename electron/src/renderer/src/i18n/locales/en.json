@@ -4819,6 +4819,8 @@
     "score": "Plan the music with a score"
   },
   "sfx": {
+    "exclude": "Excluded sounds (optional)",
+    "fast_preview": "Fast preview ({{steps}} steps)",
     "title": "Sound Effects",
     "prompt_label": "Describe the sound",
     "prompt_placeholder": "Rain on a tin roof, distant thunder",

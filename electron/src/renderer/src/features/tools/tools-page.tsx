@@ -112,7 +112,11 @@ export function ToolsPage() {
       </WorkspaceHeader>
       <section
         key={active ?? 'picker'}
-        className="@container studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 lg:px-7 lg:py-7"
+        className={
+          active === 'effects'
+            ? '@container flex min-h-0 min-w-0 flex-1 flex-col'
+            : '@container studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 lg:px-7 lg:py-7'
+        }
       >
         {active === null ? (
           <div className="mx-auto max-w-5xl space-y-6">

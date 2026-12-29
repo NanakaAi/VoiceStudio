@@ -4819,6 +4819,8 @@
     "score": "使用乐谱规划音乐"
   },
   "sfx": {
+    "exclude": "排除的声音（可选）",
+    "fast_preview": "快速预览（{{steps}} 步）",
     "title": "音效",
     "prompt_label": "描述声音",
     "prompt_placeholder": "雨点打在铁皮屋顶上，远处有雷声",

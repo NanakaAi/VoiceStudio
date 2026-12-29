@@ -121,7 +121,7 @@ it('generates with the chosen duration and shows the player', async () => {
   await waitFor(() => expect(generate().disabled).toBe(false));
   fireEvent.click(generate());
   expect(await screen.findByTestId('sfx-result')).toBeTruthy();
-  expect(mock.generate).toHaveBeenCalledWith('rain on a tin roof', 5, expect.any(AbortSignal));
+  expect(mock.generate).toHaveBeenCalledWith('rain on a tin roof', 5, expect.any(AbortSignal), {});
 });
 
 it.each([
@@ -203,4 +203,21 @@ it('keeps an effect in flight when navigating and allows explicit cancellation a
   finish({ id: 'late' });
   await waitFor(() => expect(screen.queryByText('common.cancel')).toBeNull());
   expect(screen.queryByTestId('sfx-result')).toBeNull();
+});
+
+it('offers exclusions and a preview for a preinstalled Radeon engine without repair controls', async () => {
+  show({ ...base, install_allowed: false, preview_steps: 32, max_negative_prompt_chars: 512 });
+  const exclusions = (await screen.findByLabelText('sfx.exclude')) as HTMLTextAreaElement;
+  expect(exclusions.maxLength).toBe(512);
+  expect(screen.queryByRole('button', { name: 'install moss-soundeffect' })).toBeNull();
+  fireEvent.change(screen.getByPlaceholderText('sfx.prompt_placeholder'), { target: { value: 'rain' } });
+  fireEvent.change(exclusions, { target: { value: ' speech, singing ' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /sfx.fast_preview/ }));
+  mock.generate.mockImplementation(() => new Promise(() => {}));
+  fireEvent.click(screen.getByRole('button', { name: /sfx.generate/ }));
+  expect(mock.generate).toHaveBeenCalledWith('rain', 10, expect.any(AbortSignal), {
+    negative_prompt: 'speech, singing',
+    num_steps: 32,
+  });
+  expect(exclusions.disabled).toBe(true);
 });

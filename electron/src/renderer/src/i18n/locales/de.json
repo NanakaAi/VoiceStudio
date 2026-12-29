@@ -4819,6 +4819,8 @@
     "score": "Musik mit einer Partitur planen"
   },
   "sfx": {
+    "exclude": "Ausgeschlossene Geräusche (optional)",
+    "fast_preview": "Schnelle Vorschau ({{steps}} Schritte)",
     "title": "Soundeffekte",
     "prompt_label": "Den Klang beschreiben",
     "prompt_placeholder": "Regen auf einem Blechdach, fernes Donnern",

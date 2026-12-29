@@ -4819,6 +4819,8 @@
     "score": "Planera musiken med ett partitur"
   },
   "sfx": {
+    "exclude": "Ljud att utesluta (valfritt)",
+    "fast_preview": "Snabb förhandslyssning ({{steps}} steg)",
     "title": "Ljudeffekter",
     "prompt_label": "Beskriv ljudet",
     "prompt_placeholder": "Regn på ett plåttak, avlägset åskmuller",

@@ -1,7 +1,7 @@
 """Sound-effect generation — desktop/web only (issue #3577).
 
 ``GET  /api/sfx/status``    installed? usable on this host? why not?
-``POST /api/sfx/generate``  prompt + duration (+ seed) -> a WAV in OUTPUTS_DIR
+``POST /api/sfx/generate``  prompt + duration (+ seed, negative_prompt, num_steps) -> a WAV in OUTPUTS_DIR
 
 Backed by the opt-in MOSS-SoundEffect v2.0 sidecar (``engines.moss_sfx``). It
 is not a speech engine and is not in the TTS registry, so no voice or engine
@@ -37,8 +37,13 @@ MODEL_REPO = "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
 LICENSE = "Apache-2.0"
 
 
+MAX_EXCLUSION_CHARS = 512
+
+
 class SfxRequest(BaseModel):
     prompt: str = Field(..., description="What the sound is, in English or Chinese.")
+    negative_prompt: str = Field("", max_length=MAX_EXCLUSION_CHARS, description="Sounds to discourage.")
+    num_steps: int | None = Field(None, strict=True, ge=1, le=200, description="Sampling steps.")
     duration: float = Field(10.0, description="Seconds of audio, 1 to 30.")
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
 
@@ -58,6 +63,9 @@ def _status() -> dict:
     """Install state plus a plain-language reason when generation is blocked."""
     from engines.moss_sfx import SFX_WEIGHTS_BYTES, MossSfxBackend, host_support
 
+    from engines.moss_sfx.bootstrap import uses_rocm_bundle
+
+    external = uses_rocm_bundle()
     host_ok, host_reason = host_support()
     reason_code, reason = MossSfxBackend.availability()
     available = reason_code == "ok"
@@ -79,7 +87,9 @@ def _status() -> dict:
         # Stable code for the same fact (host_unsupported, not_installed, weights_missing,
         # sidecar_missing); the app translates it and never shows ``reason``.
         "reason_code": None if available else reason_code,
-        "install_allowed": bool(host_ok),
+        "install_allowed": bool(host_ok) and not external,
+        "preview_steps": 32 if external and available else None,
+        "max_negative_prompt_chars": MAX_EXCLUSION_CHARS if available else 0,
         "download_bytes": SFX_WEIGHTS_BYTES,
         "license": LICENSE,
         "model_repo": MODEL_REPO,
@@ -148,11 +158,19 @@ async def render_sfx(req: SfxRequest):
         )
 
     seed = req.seed if req.seed is not None else random.randint(0, 2**31 - 1)
+    options = {}
+    excluded = " ".join(req.negative_prompt.split())
+    if excluded:
+        if not status["max_negative_prompt_chars"]:
+            raise _fail(422, "sfx_exclusions_unavailable", "This engine cannot exclude sounds.")
+        options["negative_prompt"] = excluded
+    if req.num_steps is not None:
+        options["num_steps"] = req.num_steps
     backend = get_backend()
     start_time = time.time()
     try:
         audio_tensor = await run_on_gpu_pool_guarded(
-            functools.partial(backend.generate, prompt, seconds=seconds, seed=seed),
+            functools.partial(backend.generate, prompt, seconds=seconds, seed=seed, **options),
             what="Sound effect",
             # Budgeted like a long synthesis: cold load of ~11 GB plus the diffusion steps.
             timeout=max(_generate_timeout_s("x" * 2000, engine=backend), 900.0),

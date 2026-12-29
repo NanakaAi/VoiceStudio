@@ -4845,6 +4845,8 @@
     "score": "Planiraj glazbu pomoću partiture"
   },
   "sfx": {
+    "exclude": "Zvukovi za isključivanje (neobavezno)",
+    "fast_preview": "Brzi pregled ({{steps}} koraka)",
     "title": "Zvučni efekti",
     "prompt_label": "Opišite zvuk",
     "prompt_placeholder": "Kiša na limenom krovu, udaljena grmljavina",

@@ -4819,6 +4819,8 @@
     "score": "使用樂譜規劃音樂"
   },
   "sfx": {
+    "exclude": "排除的聲音（選填）",
+    "fast_preview": "快速預覽（{{steps}} 步）",
     "title": "音效",
     "prompt_label": "描述聲音",
     "prompt_placeholder": "雨滴打在鐵皮屋頂上，遠處有雷聲",

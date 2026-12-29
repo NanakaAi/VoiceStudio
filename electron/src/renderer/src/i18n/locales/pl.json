@@ -4871,6 +4871,8 @@
     "score": "Zaplanuj muzykę za pomocą partytury"
   },
   "sfx": {
+    "exclude": "Dźwięki do wykluczenia (opcjonalnie)",
+    "fast_preview": "Szybki podgląd ({{steps}} kroki)",
     "title": "Efekty dźwiękowe",
     "prompt_label": "Opisz dźwięk",
     "prompt_placeholder": "Deszcz na blaszanym dachu, odległy grzmot",

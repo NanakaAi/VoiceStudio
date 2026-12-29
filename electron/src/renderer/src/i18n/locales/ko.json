@@ -4819,6 +4819,8 @@
     "score": "악보로 음악 구성하기"
   },
   "sfx": {
+    "exclude": "제외할 소리 (선택 사항)",
+    "fast_preview": "빠른 미리 듣기 ({{steps}}단계)",
     "title": "효과음",
     "prompt_label": "소리를 설명하세요",
     "prompt_placeholder": "양철 지붕에 떨어지는 빗소리, 멀리서 울리는 천둥",

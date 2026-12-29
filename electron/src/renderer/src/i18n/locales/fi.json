@@ -4819,6 +4819,8 @@
     "score": "Suunnittele musiikki nuottien avulla"
   },
   "sfx": {
+    "exclude": "Pois jätettävät äänet (valinnainen)",
+    "fast_preview": "Pikaesikuuntelu ({{steps}} vaihetta)",
     "title": "Ääniefektit",
     "prompt_label": "Kuvaile ääntä",
     "prompt_placeholder": "Sade peltikatolla, kaukainen ukkosmyrsky",

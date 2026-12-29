@@ -6,11 +6,9 @@ engine: it is deliberately absent from the TTS engine registry
 (``tts_backend._BACKEND_REGISTRY``), so no voice or engine picker lists it. Only
 ``POST /api/sfx/generate`` drives it.
 
-It runs in its own subprocess **and its own venv**: upstream pins
-``numpy==1.26.4`` and ``transformers==4.57.1`` (``moss_soundeffect_v2/
-pyproject.toml``), which cannot share an interpreter with the app. The venv and
-the ~11 GB of weights are installed only when the user clicks Install (never by
-default) through the shared sidecar installer.
+A separate process isolates model loading. Standard installs use a private
+environment. The optional Radeon image reuses its own PyTorch installation
+and a read-only model directory.
 
 Host support (verified against the upstream pins, not assumed): upstream ships a
 CUDA 12.8 build of PyTorch and no MPS or ROCm path, so the one-click install is
@@ -39,18 +37,25 @@ MAX_PROMPT_CHARS = 500
 
 def host_support() -> tuple[bool, str]:
     """(ok, reason): can this machine run the engine at all."""
+    from .bootstrap import uses_rocm_bundle
+
     try:
         from core.device_caps import detect_host_caps
 
-        family = str(detect_host_caps().family)
+        caps = detect_host_caps()
+        family = str(caps.family)
     except Exception:  # noqa: BLE001 - a failed probe must not break the status page
         family = "cpu"
+
+    if uses_rocm_bundle():
+        if family == "rocm" and "7900 XTX" in str(getattr(caps, "device_name", "")):
+            return True, ""
+        return False, "The Radeon sound effects image requires an RX 7900 XTX."
     if family == "cuda":
         return True, ""
     return False, (
         "Sound effects need an NVIDIA GPU: the model's upstream release ships a "
-        "CUDA build of PyTorch only (no Apple Silicon, AMD or CPU path is "
-        "verified). Your other engines are unaffected."
+        "CUDA build of PyTorch only. Your other engines are unaffected."
     )
 
 
@@ -60,7 +65,7 @@ class MossSfxBackend(SubprocessBackend):
     id = "moss-soundeffect"
     display_name = "MOSS-SoundEffect v2.0 (sound effects, 48 kHz, Apache-2.0)"
     supports_voice_design = False
-    gpu_compat = ("cuda",)
+    gpu_compat = ("cuda", "rocm")
     _DEFAULT_SAMPLE_RATE = 48000
 
     @classmethod
@@ -74,10 +79,13 @@ class MossSfxBackend(SubprocessBackend):
             SFX_SIDECAR_SCRIPT,
             is_sfx_installed,
             sfx_weights_present,
+            uses_rocm_bundle,
             venv_python,
         )
 
         if not is_sfx_installed():
+            if uses_rocm_bundle():
+                return "weights_missing", "Check the read-only Radeon model and library mounts."
             if venv_python() is not None and not sfx_weights_present():
                 return "weights_missing", (
                     "The sound-effects weights are missing or incomplete. Use "

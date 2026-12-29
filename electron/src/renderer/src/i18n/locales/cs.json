@@ -4871,6 +4871,8 @@
     "score": "Naplánovat hudbu podle partitury"
   },
   "sfx": {
+    "exclude": "Vyloučené zvuky (volitelné)",
+    "fast_preview": "Rychlý náhled ({{steps}} kroků)",
     "title": "Zvukové efekty",
     "prompt_label": "Popište zvuk",
     "prompt_placeholder": "Déšť na plechové střeše, vzdálený hrom",

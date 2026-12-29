@@ -480,6 +480,11 @@ def _sfx_installed() -> bool:
 
 def _sfx_host() -> tuple[bool, str]:
     from engines.moss_sfx import host_support
+    from engines.moss_sfx.bootstrap import uses_rocm_bundle
+
+    # The standard installer would replace the external Radeon runtime.
+    if uses_rocm_bundle():
+        return False, "The container manages the Radeon sound effects engine."
     return host_support()
 
 

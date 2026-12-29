@@ -4845,6 +4845,8 @@
     "score": "Planificar la música con una partitura"
   },
   "sfx": {
+    "exclude": "Sonidos excluidos (opcional)",
+    "fast_preview": "Vista previa rápida ({{steps}} pasos)",
     "title": "Efectos de sonido",
     "prompt_label": "Describe el sonido",
     "prompt_placeholder": "Lluvia sobre un tejado de chapa, trueno lejano",

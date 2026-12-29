@@ -4819,6 +4819,8 @@
     "score": "Planlæg musikken med et partitur"
   },
   "sfx": {
+    "exclude": "Lyde, der skal udelades (valgfrit)",
+    "fast_preview": "Hurtig forhåndslytning ({{steps}} trin)",
     "title": "Lydeffekter",
     "prompt_label": "Beskriv lyden",
     "prompt_placeholder": "Regn på et tintag, fjern torden",

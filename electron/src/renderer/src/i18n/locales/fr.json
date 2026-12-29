@@ -4845,6 +4845,8 @@
     "score": "Planifier la musique avec une partition"
   },
   "sfx": {
+    "exclude": "Sons à exclure (facultatif)",
+    "fast_preview": "Aperçu rapide ({{steps}} étapes)",
     "title": "Effets sonores",
     "prompt_label": "Décrivez le son",
     "prompt_placeholder": "Pluie sur un toit en tôle, tonnerre lointain",

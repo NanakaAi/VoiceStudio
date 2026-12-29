@@ -4845,6 +4845,8 @@
     "score": "Planejar a música com uma partitura"
   },
   "sfx": {
+    "exclude": "Sons a excluir (opcional)",
+    "fast_preview": "Prévia rápida ({{steps}} etapas)",
     "title": "Efeitos sonoros",
     "prompt_label": "Descreva o som",
     "prompt_placeholder": "Chuva num telhado de zinco, trovão distante",

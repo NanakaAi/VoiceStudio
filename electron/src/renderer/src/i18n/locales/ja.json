@@ -4819,6 +4819,8 @@
     "score": "楽譜を使って曲を構成する"
   },
   "sfx": {
+    "exclude": "除外する音（任意）",
+    "fast_preview": "高速プレビュー（{{steps}} ステップ）",
     "title": "効果音",
     "prompt_label": "音を説明してください",
     "prompt_placeholder": "トタン屋根に降る雨、遠くの雷",

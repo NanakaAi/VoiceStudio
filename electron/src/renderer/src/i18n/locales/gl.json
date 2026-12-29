@@ -4819,6 +4819,8 @@
     "score": "Planificar a música cunha partitura"
   },
   "sfx": {
+    "exclude": "Sons que se deben excluír (opcional)",
+    "fast_preview": "Vista previa rápida ({{steps}} pasos)",
     "title": "Efectos de son",
     "prompt_label": "Describe o son",
     "prompt_placeholder": "Chuvia nun tellado de chapa, trebón lonxano",
